@@ -1,0 +1,148 @@
+import streamlit as st
+import pandas as pd
+
+# ============================================
+# Load data
+# ============================================
+clients = pd.read_csv("clients.csv")
+orders = pd.read_csv("commandes.csv")
+
+# ============================================
+# Streamlit session state init
+# ============================================
+if "logged_in" not in st.session_state:
+    st.session_state.logged_in = False
+if "role" not in st.session_state:
+    st.session_state.role = None
+if "username" not in st.session_state:
+    st.session_state.username = None
+
+# ============================================
+# Login page
+# ============================================
+
+def login_page():
+    st.title("🔐 Login")
+
+    username = st.text_input("Username")
+    password = st.text_input("Password", type="password")
+
+    if st.button("Login"):
+        if username == "admin" and password == "admin":
+            st.session_state.logged_in = True
+            st.session_state.role = "supplier"
+            st.session_state.username = username
+            st.rerun()
+
+        elif username.startswith("client") and password == "123":
+            st.session_state.logged_in = True
+            st.session_state.role = "client"
+            st.session_state.username = username
+            st.rerun()
+
+        else:
+            st.error("Incorrect credentials")
+
+
+# ============================================
+# Supplier pages
+# ============================================
+
+def supplier_dashboard():
+    st.title("📊 Supplier Dashboard")
+
+    total_clients = len(clients)
+    total_credit = clients["solde_actuel"].sum()
+
+    st.metric("Total Clients", total_clients)
+    st.metric("Total Outstanding Amount", total_credit)
+
+
+def supplier_new_order():
+    st.title("📝 Create New Order")
+    global orders
+
+    selected_client = st.selectbox("Select Client", clients["client_id"])
+    amount = st.number_input("Order Amount", min_value=0.0)
+
+    if st.button("Save Order"):
+        new_id = f"CMD{len(orders)+1:03d}"
+        new_order = {
+            "commande_id": new_id,
+            "client_id": selected_client,
+            "date": pd.Timestamp.now().strftime("%Y-%m-%d"),
+            "montant": amount,
+            "statut": "Pending"
+        }
+
+        orders = pd.concat([orders, pd.DataFrame([new_order])], ignore_index=True)
+        orders.to_csv("commandes.csv", index=False)
+
+        st.success("Order created successfully !")
+
+
+def supplier_orders():
+    st.title("📦 All Orders")
+    st.dataframe(orders)
+
+
+# ============================================
+# Client pages
+# ============================================
+
+def client_profile():
+    st.title("👤 My Profile")
+
+    username = st.session_state.username
+    client_id = "C00" + username[-1]
+
+    info = clients[clients["client_id"] == client_id]
+    st.dataframe(info)
+
+
+def client_orders():
+    st.title("📦 My Orders")
+
+    username = st.session_state.username
+    client_id = "C00" + username[-1]
+
+    my_orders = orders[orders["client_id"] == client_id]
+    st.dataframe(my_orders)
+
+
+# ============================================
+# MAIN APP LOGIC
+# ============================================
+
+if not st.session_state.logged_in:
+    login_page()
+else:
+    st.sidebar.title("Navigation")
+
+    if st.session_state.role == "supplier":
+        menu = st.sidebar.selectbox("Menu", ["Dashboard", "New Order", "All Orders", "Logout"])
+
+        if menu == "Dashboard":
+            supplier_dashboard()
+        elif menu == "New Order":
+            supplier_new_order()
+        elif menu == "All Orders":
+            supplier_orders()
+        elif menu == "Logout":
+            st.session_state.logged_in = False
+            st.session_state.role = None
+            st.session_state.username = None
+            st.rerun()
+
+    elif st.session_state.role == "client":
+        menu = st.sidebar.selectbox("Menu", ["My Profile", "My Orders", "Logout"])
+
+        if menu == "My Profile":
+            client_profile()
+        elif menu == "My Orders":
+            client_orders()
+        elif menu == "Logout":
+            st.session_state.logged_in = False
+            st.session_state.role = None
+            st.session_state.username = None
+            st.rerun()

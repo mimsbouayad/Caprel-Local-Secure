@@ -1,0 +1,4 @@
+client_id,nom_client,ville,plafond_credit,solde_actuel,statut
+C001,Epicerie Safi Plus,Safi,20000,15000,OK
+C002,Restaurant Al Bahr,Safi,30000,32000,BLOQUE
+C003,Marche Central Casa,Casa,50000,10000,OK

@@ -1,0 +1,7 @@
+commande_id,client_id,date,montant,statut
+CMD001,C001,2025-11-01,8000.0,Payee
+CMD002,C002,2025-11-05,20000.0,En retard
+CMD003,C003,2025-11-10,5000.0,En cours
+CMD004,C002,2025-11-18,0.02,Pending
+CMD005,C001,2025-11-18,0.0,Pending
+CMD006,C003,2025-11-18,123000.0,Pending
